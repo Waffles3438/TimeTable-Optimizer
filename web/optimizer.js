@@ -1767,14 +1767,27 @@
         boundaryIndexes.set(day, { values: sorted, indexes });
       }
 
+      // Per-day masks use plain integers when every day has at most 30
+      // elementary segments (all published caches have at most 10). The bits
+      // and their hex strings are identical to the BigInt representation, so
+      // every mask operation below is polymorphic over MASK_ZERO/MASK_ONE.
+      // Wider direct inputs keep exact BigInt masks.
+      const MAX_NUMBER_MASK_SEGMENTS = 30;
+      const useNumberMasks = Array.from(boundaryIndexes.values()).every(day =>
+        day.values.length - 1 <= MAX_NUMBER_MASK_SEGMENTS);
+      const MASK_ZERO = useNumberMasks ? 0 : 0n;
+      const MASK_ONE = useNumberMasks ? 1 : 1n;
+
       const maskForMeeting = (meeting) => {
-        if (!(meeting.end > meeting.start)) return 0n;
+        if (!(meeting.end > meeting.start)) return MASK_ZERO;
         const day = boundaryIndexes.get(meeting.day);
-        if (!day) return 0n;
+        if (!day) return MASK_ZERO;
         const startIndex = day.indexes.get(meeting.start);
         const endIndex = day.indexes.get(meeting.end);
         if (startIndex === undefined || endIndex === undefined || endIndex <= startIndex)
-          return 0n;
+          return MASK_ZERO;
+        if (useNumberMasks)
+          return ((1 << (endIndex - startIndex)) - 1) << startIndex;
         const width = BigInt(endIndex - startIndex);
         return ((1n << width) - 1n) << BigInt(startIndex);
       };
@@ -1783,20 +1796,20 @@
         for (const candidate of entry.candidates) {
           for (const meeting of candidate.events) {
             const mask = maskForMeeting(meeting);
-            if (mask === 0n) continue;
+            if (mask === MASK_ZERO) continue;
             candidate.masks.set(meeting.day,
-              (candidate.masks.get(meeting.day) || 0n) | mask);
+              (candidate.masks.get(meeting.day) || MASK_ZERO) | mask);
           }
         }
         for (const candidate of entry.candidates) {
           for (const [day, mask] of candidate.masks.entries())
-            entry.possibleMasks.set(day, (entry.possibleMasks.get(day) || 0n) | mask);
+            entry.possibleMasks.set(day, (entry.possibleMasks.get(day) || MASK_ZERO) | mask);
         }
       }
 
       const masksOverlap = (left, right) => {
         for (const [day, mask] of left.entries()) {
-          if (((right.get(day) || 0n) & mask) !== 0n) return true;
+          if (((right.get(day) || MASK_ZERO) & mask) !== MASK_ZERO) return true;
         }
         return false;
       };
@@ -1870,7 +1883,7 @@
         const entry = candidateSets[entryIndex];
         const result = new Map(previous);
         for (const [day, mask] of entry.possibleMasks.entries())
-          result.set(day, (result.get(day) || 0n) | mask);
+          result.set(day, (result.get(day) || MASK_ZERO) | mask);
         possibleMasksByRemaining.set(remainingMask, result);
         return result;
       };
@@ -1900,6 +1913,7 @@
       };
       const lowestSetBitIndex = (value) => {
         const lowest = value & -value;
+        if (useNumberMasks) return 31 - Math.clz32(lowest);
         return lowest.toString(2).length - 1;
       };
 
@@ -1969,7 +1983,7 @@
               entry.postingsByDay.set(day, postings);
             }
             let remainingMask = mask;
-            while (remainingMask !== 0n) {
+            while (remainingMask !== MASK_ZERO) {
               const segmentIndex = lowestSetBitIndex(remainingMask);
               candidate.occupiedSegments.push({ day, segmentIndex });
               let posting = postings[segmentIndex];
@@ -1980,7 +1994,7 @@
               }
               const word = candidateIndex >>> 5;
               posting[word] |= (1 << (candidateIndex & 31));
-              remainingMask &= remainingMask - 1n;
+              remainingMask &= remainingMask - MASK_ONE;
             }
           }
         }
@@ -2025,6 +2039,7 @@
       });
 
       const occupancy = new Map();
+      const occupancyDayOrder = Array.from(allBoundaries.keys()).sort(compareNumbers);
       const selected = [];
       const selectedDays = new Set();
       let selectedDayMask = 0;
@@ -2242,39 +2257,6 @@
 
       const currentLunchDeficit = () => selectedLunchDeficit;
 
-      const gapsForMask = (day, mask) => {
-        if (mask === 0n) return 0;
-        const boundary = boundaryIndexes.get(day);
-        if (!boundary) return 0;
-        let remainingMask = mask;
-        let previousEnd = -1;
-        let gaps = 0;
-        while (remainingMask !== 0n) {
-          const first = lowestSetBitIndex(remainingMask);
-          let runLength = 0;
-          let run = remainingMask >> BigInt(first);
-          while ((run & 1n) !== 0n) {
-            runLength++;
-            run >>= 1n;
-          }
-          const end = first + runLength;
-          if (previousEnd >= 0)
-            gaps += boundary.values[first] - boundary.values[previousEnd];
-          previousEnd = end;
-          const runMask = ((1n << BigInt(runLength)) - 1n) << BigInt(first);
-          remainingMask &= ~runMask;
-        }
-        return gaps;
-      };
-
-      const gapMaskForOccupied = (mask) => {
-        if (mask === 0n) return 0n;
-        const first = lowestSetBitIndex(mask);
-        const last = mask.toString(2).length - 1;
-        const span = ((1n << BigInt(last - first + 1)) - 1n) << BigInt(first);
-        return span & ~mask;
-      };
-
       const possibleDayMasksByRemaining = new Map();
       const possibleDayMasksForRemaining = (remaining, remainingMask) => {
         if (subsetCacheEnabled) {
@@ -2337,12 +2319,21 @@
        * day's span, so the current selected spans are an admissible lower bound;
        * future-only days contribute zero until a candidate is selected.
        */
+      // The merged union of a day's blocks starts at the minimum valid start
+      // and ends at the maximum valid end, so the span needs no sort/merge.
+      // The validity filter is the same one mergeBlocks applies.
       const optimisticCampusMs = () => {
         let campus = 0;
         for (const blocks of selectedBlocks.values()) {
-          const occupied = mergeBlocks(blocks);
-          if (occupied.length)
-            campus += occupied[occupied.length - 1].end - occupied[0].start;
+          let first = Infinity;
+          let last = -Infinity;
+          for (const block of blocks) {
+            if (!block || !Number.isFinite(block.start) ||
+              !Number.isFinite(block.end) || !(block.end > block.start)) continue;
+            if (block.start < first) first = block.start;
+            if (block.end > last) last = block.end;
+          }
+          if (first !== Infinity) campus += last - first;
         }
         return campus;
       };
@@ -2365,7 +2356,7 @@
         candidate.ownerEntry.selected = true;
         for (const [day, mask] of candidate.masks.entries()) {
           previousMasks.push({ day, had: occupancy.has(day), value: occupancy.get(day) });
-          occupancy.set(day, (occupancy.get(day) || 0n) | mask);
+          occupancy.set(day, (occupancy.get(day) || MASK_ZERO) | mask);
         }
         for (const meeting of candidate.events) {
           if (!selectedBlocks.has(meeting.day)) selectedBlocks.set(meeting.day, []);
@@ -2832,14 +2823,45 @@
 
       const searchOrder = [];
       const objectiveStateMemo = preferenceAwareSearch ? null : new Set();
+      // Numeric memo key: pack the remaining-course mask and every day's
+      // occupancy mask into one integer (mixed radix, one bit per course and
+      // per elementary segment). This is injective exactly like the text key
+      // below: an absent day packs as 0, and occupied masks are never 0.
+      // It is used only when the total fits in a double's 53-bit integer range
+      // (all published caches need at most 48 bits); otherwise the original
+      // text key is kept.
+      const occupancyDayScales = occupancyDayOrder.map(day =>
+        2 ** (boundaryIndexes.get(day).values.length - 1));
+      const numericStateKeyBits = candidateSets.length + occupancyDayOrder.reduce(
+        (total, day) => total + boundaryIndexes.get(day).values.length - 1, 0);
+      const useNumericStateKeys = useNumberMasks && subsetCacheEnabled &&
+        numericStateKeyBits <= 53;
+      const remainingScale = 2 ** candidateSets.length;
+      const numericStateKey = (remainingMask) => {
+        let code = 0;
+        for (let index = 0; index < occupancyDayOrder.length; index++) {
+          const mask = occupancy.get(occupancyDayOrder[index]);
+          code = code * occupancyDayScales[index] + (mask === undefined ? 0 : mask);
+        }
+        const key = code * remainingScale + remainingMask;
+        // Early/late tiers also depend on the selected start/end sums.
+        return opts.early || opts.late
+          ? `${key}:${selectedStartMs}:${selectedEndMs}` : key;
+      };
       const objectiveStateKey = (remaining, remainingMask) => {
+        if (useNumericStateKeys) return numericStateKey(remainingMask);
         const remainingKey = subsetCacheEnabled
           ? String(remainingMask)
           : remaining.map(entry => entry.course.code).sort(compareStrings).join(",");
-        const occupancyKey = Array.from(occupancy.entries())
-          .sort((left, right) => compareNumbers(left[0], right[0]))
-          .map(([day, mask]) => `${day}:${mask.toString(16)}`)
-          .join(";");
+        // Same text as sorting occupancy entries by day: every occupied day
+        // is a boundary day, and day values are distinct finite numbers.
+        let occupancyKey = "";
+        for (const day of occupancyDayOrder) {
+          const mask = occupancy.get(day);
+          if (mask === undefined) continue;
+          if (occupancyKey) occupancyKey += ";";
+          occupancyKey += `${day}:${mask.toString(16)}`;
+        }
         const metricKey = opts.early || opts.late
           ? `:${selectedStartMs}:${selectedEndMs}` : "";
         return `${remainingKey}${metricKey}|${occupancyKey}`;
