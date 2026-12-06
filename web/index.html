@@ -7,132 +7,43 @@
   <title>TimeTable Optimizer</title>
   <style>
     :root {
-      --bg: #f5f6f8;
-      --card: #fff;
-      --accent: #0d6efd;
-      --line: #e2e5ea;
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-ink: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    /* Components below set their own display; the hidden attribute must win. */
+    [hidden] {
+      display: none !important;
+    }
+
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       margin: 0;
       background: var(--bg);
-      color: #222;
+      color: var(--ink);
+      line-height: 1.4;
     }
 
-    header {
-      background: var(--accent);
-      color: #fff;
-      padding: 16px 20px;
-    }
-
-    header h1 {
+    input[type=checkbox],
+    input[type=radio] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
       margin: 0;
-      font-size: 1.25rem;
-    }
-
-    main {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 24px 28px;
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      gap: 24px;
-      align-items: start;
-    }
-
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 16px;
-    }
-
-    h2 {
-      font-size: 1rem;
-      margin-top: 0;
-    }
-
-    .course {
-      padding: 8px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .course:last-child {
-      border-bottom: none;
-    }
-
-    .course-head {
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .course code {
-      font-weight: 600;
-    }
-
-    .course .nm {
-      color: #666;
-      font-size: .8rem;
-      font-weight: 400;
-    }
-
-    .tm-head {
-      font-size: .76rem;
-      font-weight: 600;
-      color: #666;
-      margin: 6px 0 2px;
-    }
-
-    .section {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 3px 0 3px 14px;
-      font-size: .88rem;
-    }
-
-    .section .tm {
-      display: inline-block;
-      min-width: 34px;
-      color: #0d6efd;
-      font-size: .72rem;
-      font-weight: 600;
-    }
-
-    .lec-worth-lbl {
-      padding-left: 14px;
-      font-size: .88rem;
-      color: #444;
-    }
-
-    .tut-classes {
-      padding: 2px 0 4px 34px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .tut-class {
-      font-size: .8rem;
-      color: #555;
-      padding: 1px 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .tut-class .tc-day {
-      min-width: 30px;
-      font-weight: 400;
-    }
-
-    .tut-class .tc-time {
-      font-variant-numeric: tabular-nums;
+      flex: none;
+      cursor: pointer;
     }
 
     button {
@@ -140,204 +51,482 @@
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 10px 14px;
-      font-size: .95rem;
+      padding: 9px 18px;
+      font-size: .9rem;
+      font-weight: 600;
       cursor: pointer;
     }
 
     button:hover {
-      filter: brightness(1.05);
+      background: var(--accent-ink);
     }
 
-    button.ghost {
-      background: #6c757d;
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
-    .actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 12px;
+    /* ---- header ---- */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
     }
 
-    .opt {
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: #f6f8fa;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-    }
-
-    .opt[hidden] {
-      display: none;
-    }
-
-    .opt-title {
-      font-weight: 600;
-      font-size: .82rem;
-      color: #444;
-      margin-bottom: 6px;
-    }
-
-    .opt label {
+    .topbar {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 28px;
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: .84rem;
-      padding: 2px 0;
-      cursor: pointer;
+      gap: 12px;
     }
 
-    .opt-sub {
-      padding: 2px 0 2px 22px;
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex: none;
     }
 
-    .opt-sub[hidden] {
-      display: none;
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
     }
 
-    .opt button {
+    header p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+
+    /* ---- layout ---- */
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 28px 40px;
+      display: grid;
+      grid-template-columns: 400px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .setup {
+      grid-column: 1 / -1;
+    }
+
+    /* The course list scrolls on its own so preferences and the timetable stay
+       in view while sections are being picked. */
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    h2 {
+      font-size: 1rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
       background: var(--accent);
       color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 8px;
+      font-size: .75rem;
+      display: inline-grid;
+      place-items: center;
+      flex: none;
     }
 
-    .opt button:hover {
-      filter: brightness(1.05);
+    .legend {
+      font-size: .8rem;
+      color: var(--muted);
     }
 
+    /* ---- step 1: program / year / semester ---- */
     .controls {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
-      gap: 12px;
-      margin-bottom: 12px;
-      padding: 10px 12px;
-      background: #f6f8fa;
-      border: 1px solid var(--line);
-      border-radius: 8px;
+      gap: 12px 16px;
     }
 
     .controls label {
       display: flex;
       flex-direction: column;
-      font-size: .78rem;
+      gap: 4px;
+      font-size: .72rem;
       font-weight: 600;
-      color: #555;
-      gap: 2px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
     }
 
     .controls select {
-      padding: 4px 6px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      font-size: .85rem;
-    }
-
-    .controls button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
+      min-width: 160px;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
       border-radius: 8px;
-      padding: 7px 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .controls button:hover {
-      filter: brightness(1.05);
-    }
-
-    table {
-      border-collapse: collapse;
-      width: 100%;
+      background: #fff;
+      color: var(--ink);
       font-size: .9rem;
     }
 
-    th,
-    td {
+    #cacheInfo {
+      align-self: center;
+    }
+
+    /* ---- step 2: courses ---- */
+    #hint {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: var(--accent-soft);
+      border-radius: 8px;
+      color: #1e3a8a;
+      line-height: 1.45;
+    }
+
+    #courseList>em {
+      display: block;
+      padding: 28px 8px;
+      text-align: center;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    /* Each course is a two-column grid: component headings sit on the left with
+       their "Not worth attending" toggle on the right; everything else spans. */
+    .course {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      margin-bottom: 10px;
       border: 1px solid var(--line);
-      padding: 7px 10px;
-      text-align: left;
+      border-radius: 10px;
+      background: #fff;
     }
 
-    th {
-      background: #eef1f5;
+    .course:last-child {
+      margin-bottom: 0;
     }
 
-    .daycol {
-      font-weight: 600;
-      background: #eef1f5;
-      white-space: nowrap;
+    .course>* {
+      grid-column: 1 / -1;
     }
 
-    .status {
-      margin-top: 12px;
+    .course-head {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      margin-bottom: 2px;
+    }
+
+    .course-head code {
+      font-family: inherit;
       font-size: .95rem;
-      color: #444;
+      font-weight: 700;
     }
 
-    .legend {
+    .course .nm {
+      color: var(--muted);
       font-size: .8rem;
-      color: #666;
-      margin-top: 10px;
+    }
+
+    .tm-head {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+    }
+
+    .course>.tm-head {
+      grid-column: 1;
+      margin: 10px 0 5px;
+    }
+
+    .section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .85rem;
+      cursor: pointer;
+    }
+
+    .course>.lec-worth-lbl,
+    .course>.pra-worth-lbl,
+    .course>.tut-worth-lbl {
+      grid-column: 2;
+      margin: 10px 0 5px;
+      gap: 6px;
+      font-size: .76rem;
+      color: var(--muted);
+    }
+
+    .lec-mix-lbl {
+      padding: 3px 0;
+      font-size: .8rem;
+      color: #374151;
+    }
+
+    .pra-sections,
+    .tut-sections {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 6px;
+    }
+
+    .pra-sections .section,
+    .tut-sections .section {
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: .8rem;
+      font-variant-numeric: tabular-nums;
+      transition: border-color .15s, background-color .15s;
+    }
+
+    .pra-sections .section:hover,
+    .tut-sections .section:hover {
+      border-color: #93c5fd;
+    }
+
+    .pra-sections .section:has(input:checked),
+    .tut-sections .section:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    /* The PRA/TUT tag repeats the group heading, so it is hidden here. */
+    .pra-sections .tm,
+    .tut-sections .tm {
+      display: none;
+    }
+
+    .tut-classes {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      background: #f9fafb;
+    }
+
+    .tut-class {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .8rem;
+      color: #374151;
+      cursor: pointer;
+    }
+
+    .tut-class .tc-day {
+      min-width: 32px;
+      font-weight: 600;
+    }
+
+    .tut-class .tc-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .lec-instructor-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .lec-instructor-group .tm-head {
+      width: 100%;
+    }
+
+    .lec-instructor-option {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: .8rem;
+    }
+
+    .lec-instructor-option:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+
+    /* ---- step 3: preferences ---- */
+    .opt-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .opt-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      font-size: .85rem;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color .15s, background-color .15s;
+    }
+
+    .opt-row label:hover {
+      border-color: #93c5fd;
+    }
+
+    .opt-row label:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+
+    /* "Provide time for lunch" only appears with campus time, so it is drawn
+       as a dashed sub-option next to it. */
+    .opt-sub {
+      display: inline-flex;
+    }
+
+    .opt-sub label {
+      border-style: dashed;
+    }
+
+    .opt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* ---- timetable ---- */
+    .status {
+      margin-bottom: 12px;
+      font-size: .88rem;
+      color: var(--muted);
+    }
+
+    #timetable {
+      overflow-x: auto;
+    }
+
+    #timetable .legend {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    #timetable .legend>div:first-child {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    table.grid {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: .85rem;
+    }
+
+    table.grid th,
+    table.grid td {
+      border: 1px solid var(--line);
     }
 
     table.grid thead th {
-      text-align: center;
-      font-size: 1rem;
       padding: 10px;
+      background: #f9fafb;
+      color: #374151;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      text-align: center;
+    }
+
+    table.grid thead th:first-child {
+      width: 84px;
+    }
+
+    table.grid td {
+      height: 48px;
+      padding: 0;
     }
 
     table.grid td.hour {
-      background: #eef1f5;
+      padding: 6px 10px;
+      background: #f9fafb;
+      color: var(--muted);
+      font-size: .75rem;
       font-weight: 600;
       text-align: right;
       vertical-align: top;
       white-space: nowrap;
-      color: #555;
-      height: 54px;
-      box-sizing: border-box;
-      padding: 5px 8px;
-      font-size: .82rem;
     }
 
-    table.grid td {
-      height: 54px;
-      box-sizing: border-box;
-    }
-
-    table.grid td.empty {
-      height: 22px;
-    }
-
-    table.grid td.evt {
+    table.grid td.evt,
+    table.grid div.evt {
+      padding: 7px 9px;
       color: #fff;
       vertical-align: top;
-      position: relative;
-      padding: 8px 9px;
-      font-size: .85rem;
       line-height: 1.25;
     }
 
-    table.grid td.evt .evt-top {
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    table.grid td.evt .evt-sec {
-      font-weight: 500;
-      font-size: .78rem;
-      opacity: .92;
-    }
-
-    table.grid td.evt code {
+    table.grid .evt code {
+      font-family: inherit;
+      font-size: .85rem;
       font-weight: 700;
-      font-size: .92rem;
+      color: #fff;
+    }
+
+    table.grid .evt .evt-sec {
+      margin-top: 1px;
+      font-size: .72rem;
+      opacity: .9;
     }
 
     /* multi-hour block: head drops bottom border; middle continuation cells drop
@@ -359,15 +548,6 @@
       border-bottom: 1px solid var(--line);
     }
 
-    table.grid td.evt code {
-      color: #fff;
-      font-weight: 700;
-    }
-
-    table.grid td {
-      height: 26px;
-    }
-
     /* overlapping classes shown side by side within one hour cell */
     table.grid td.evt.split-parent {
       padding: 0;
@@ -387,16 +567,39 @@
     table.grid .evt-split .split-cell:last-child {
       border-right: none;
     }
+
+    @media (max-width: 980px) {
+      .topbar {
+        padding: 12px 16px;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+
+      .sidebar {
+        position: static;
+        max-height: none;
+        overflow: visible;
+      }
+    }
   </style>
 </head>
 
 <body>
   <header>
-    <h1>TimeTable Optimizer</h1>
+    <div class="topbar">
+      <div class="logo">TT</div>
+      <div>
+        <h1>TimeTable Optimizer</h1>
+        <p>Build a clash-free U of T Engineering timetable in three steps.</p>
+      </div>
+    </div>
   </header>
   <main>
-    <section class="panel">
-      <h2>Courses</h2>
+    <section class="panel setup">
+      <h2><span class="step">1</span> Choose your program</h2>
       <div class="controls">
         <label>Program
           <select id="selTrack">
@@ -429,34 +632,45 @@
             <option value="winter">Winter 2027</option>
           </select>
         </label>
-        <button id="loadData">Load</button>
+        <button id="loadData">Load courses</button>
         <span id="cacheInfo" class="legend"></span>
       </div>
-      <div id="courseList"><em>Loading courses…</em></div>
-      <div class="opt" id="optPanel" hidden>
-        <div class="opt-title">Optimize for:</div>
-        <label><input type="checkbox" id="optCampus"> Minimize time on campus</label>
-        <div class="opt-sub" id="lunchWrap" hidden>
-          <label><input type="checkbox" id="optLunch"> Provide time for lunch</label>
-        </div>
-        <label><input type="checkbox" id="optEarly"> End early</label>
-        <label><input type="checkbox" id="optLate"> Start late</label>
-        <label><input type="checkbox" id="optStrictInstructors"> Make lecture instructors high
-          priority</label>
-        <button id="optimize">Optimize</button>
-        <div id="optInfo" class="legend"></div>
-      </div>
-      <div class="legend" id="hint" hidden>Check the exact lecture / tutorial / practical
-        sections you must attend. Locked sections stay fixed; the rest is filled
-        in and the timetable is <b>optimized</b> to best fit the preferences above.
-        Change any checkbox or click <b>Optimize</b> to re-search.</div>
     </section>
 
-    <section class="panel">
-      <h2>Generated timetable</h2>
-      <div id="status" class="status">Load courses, then press Optimize to build a timetable.</div>
-      <div id="timetable"></div>
-    </section>
+    <aside class="panel sidebar">
+      <h2><span class="step">2</span> Pick your sections</h2>
+      <div class="legend" id="hint" hidden>Pick a practical or tutorial section to
+        lock it in, or leave it unselected and the optimizer will choose. Click a
+        selected section again to unlock it. Mark a component <b>Not worth
+          attending</b> to leave it off your timetable.</div>
+      <div id="courseList"><em>Loading courses…</em></div>
+    </aside>
+
+    <div class="results">
+      <section class="panel opt" id="optPanel" hidden>
+        <h2><span class="step">3</span> Set your preferences</h2>
+        <div class="opt-row">
+          <label><input type="checkbox" id="optCampus"> Minimize time on campus</label>
+          <div class="opt-sub" id="lunchWrap" hidden>
+            <label><input type="checkbox" id="optLunch"> Provide time for lunch</label>
+          </div>
+          <label><input type="checkbox" id="optEarly"> End early</label>
+          <label><input type="checkbox" id="optLate"> Start late</label>
+          <label><input type="checkbox" id="optStrictInstructors"> Make lecture instructors high
+            priority</label>
+        </div>
+        <div class="opt-actions">
+          <button id="optimize">Optimize</button>
+          <div id="optInfo" class="legend"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Your timetable</h2>
+        <div id="status" class="status">Load courses, then press Optimize to build a timetable.</div>
+        <div id="timetable"></div>
+      </section>
+    </div>
   </main>
 
   <script src="optimizer.js"></script>
@@ -500,6 +714,11 @@
     // selected section". The section is selected via its TUT radio; per-class
     // checkboxes then toggle individual meetings off.
     const tutAttend = new Map();
+    // Selected (locked) TUT sections per course code, in selection order. A course
+    // may take different meetings from different sections (e.g. Monday from
+    // TUT0104 and Thursday from TUT0102); tutAttend records which meetings each
+    // selected section supplies, and a meeting comes from only one section.
+    const tutLocks = new Map();
     // Best plan found across Optimize presses (cumulative). The stored result is
     // always the complete, optimal, clash-free result for bestSoFarKey.
     let bestSoFar = null;
@@ -671,6 +890,7 @@
       uselessTut.clear(); uselessPra.clear(); uselessLec.clear();
       preferredInstructorsByCode.clear();
       mixedLecturesByCode.clear();
+      tutLocks.clear();
       for (const id of ["optCampus", "optLunch", "optEarly", "optLate", "optStrictInstructors"])
         if (document.getElementById(id)) document.getElementById(id).checked = false;
       const lunchWrap = document.getElementById("lunchWrap");
@@ -794,6 +1014,58 @@
         group.appendChild(label);
       }
       wrap.appendChild(group);
+    }
+
+    function tutorialMeetingCount(code, secName) {
+      const course = COURSES.find(c => c.code === code);
+      const sec = course && course.sections.find(s =>
+        s.teachMethod === "TUT" && s.name === secName);
+      return sec ? (sec.meetingTimes || []).length : 0;
+    }
+
+    // Meeting indices a selected tutorial section supplies (all when unset).
+    function attendedTutorialIndices(code, secName) {
+      const set = tutAttend.get(code + "|" + secName);
+      if (set instanceof Set) return new Set(set);
+      return new Set(Array.from({ length: tutorialMeetingCount(code, secName) }, (_, i) => i));
+    }
+
+    function setTutorialAttendance(code, secName, indices) {
+      const key = code + "|" + secName;
+      if (indices.size >= tutorialMeetingCount(code, secName)) tutAttend.delete(key);
+      else tutAttend.set(key, new Set(indices));
+    }
+
+    function removeTutorialSection(code, secName) {
+      const remaining = (tutLocks.get(code) || []).filter(name => name !== secName);
+      if (remaining.length) tutLocks.set(code, remaining);
+      else tutLocks.delete(code);
+      tutAttend.delete(code + "|" + secName);
+    }
+
+    // Clicking a tutorial section: a selected section is unselected. Otherwise the
+    // new section supplies the meetings no selected section covers yet (so both
+    // stay selected); when every meeting is already covered it replaces them.
+    function toggleTutorialSection(code, secName) {
+      const selected = tutLocks.get(code) || [];
+      if (selected.includes(secName)) {
+        removeTutorialSection(code, secName);
+        return;
+      }
+      const covered = new Set();
+      for (const name of selected)
+        for (const index of attendedTutorialIndices(code, name)) covered.add(index);
+      const open = new Set();
+      for (let index = 0; index < tutorialMeetingCount(code, secName); index++)
+        if (!covered.has(index)) open.add(index);
+      if (!selected.length || !open.size) {
+        for (const name of selected) tutAttend.delete(code + "|" + name);
+        tutAttend.delete(code + "|" + secName);
+        tutLocks.set(code, [secName]);
+        return;
+      }
+      tutLocks.set(code, selected.concat([secName]));
+      setTutorialAttendance(code, secName, open);
     }
 
     // Builds (or rebuilds) the left-side course list. Reads uselessTut/uselessPra/
@@ -927,14 +1199,17 @@
             if (reps.has("TWICE_A_WEEK")) return " (twice a week)";
             return "";
           };
-          const keptTut = lockedByCode[c.code] && lockedByCode[c.code].TUT;
+          // Several tutorial sections can be selected at once (each supplying
+          // different meetings), so every radio is its own group and its checked
+          // state comes from tutLocks rather than from browser radio grouping.
+          const keptTuts = tutLocks.get(c.code) || [];
           for (const sec of tutOpts) {
             const secMts = sec.meetingTimes || [];
-            const isLocked = sec.name === keptTut;
+            const isLocked = keptTuts.includes(sec.name);
             const lbl = document.createElement("label");
             lbl.className = "section";
             lbl.innerHTML =
-              `<input type="radio" name="${c.code}-TUT" data-code="${c.code}" data-sec="${sec.name}" data-tm="TUT"` +
+              `<input type="radio" name="${c.code}-TUT-${sec.name}" data-code="${c.code}" data-sec="${sec.name}" data-tm="TUT"` +
               (isLocked ? " checked" : "") +
               `> <span class="tm">TUT</span> ${sec.name}${tutFreq(sec)}`;
             tutSecs.appendChild(lbl);
@@ -968,20 +1243,37 @@
                 // text (avoids any event-retargeting ambiguity in delegation).
                 const input = cb.querySelector("input.tutClass");
                 input.addEventListener("change", () => {
-                  const key = c.code + "|" + sec.name;
-                  let set = tutAttend.get(key);
-                  if (!(set instanceof Set)) {
-                    set = new Set(secMts.map((_, j) => j));
-                    tutAttend.set(key, set);
+                  const set = attendedTutorialIndices(c.code, sec.name);
+                  let rerender = false;
+                  if (input.checked) {
+                    set.add(i);
+                    // a meeting comes from only one selected section: take it
+                    // away from any other selected section of this course.
+                    for (const other of (tutLocks.get(c.code) || []).slice()) {
+                      if (other === sec.name) continue;
+                      const otherSet = attendedTutorialIndices(c.code, other);
+                      if (!otherSet.delete(i)) continue;
+                      if (otherSet.size) setTutorialAttendance(c.code, other, otherSet);
+                      else removeTutorialSection(c.code, other);
+                      rerender = true;
+                    }
+                  } else {
+                    set.delete(i);
                   }
-                  if (input.checked) set.add(i); else set.delete(i);
-                  // require at least one class selected: if the user just unchecked
-                  // the last remaining one, revert it and keep the full section.
                   if (set.size === 0) {
+                    // the last class of a section: drop the section when another
+                    // selected section remains; otherwise keep at least one class.
+                    if ((tutLocks.get(c.code) || []).length > 1) {
+                      removeTutorialSection(c.code, sec.name);
+                      renderCourseList();
+                      clearBestSoFar();
+                      return;
+                    }
                     set.add(i);
                     input.checked = true;
                   }
-                  if (set.size === secMts.length) tutAttend.delete(key);
+                  setTutorialAttendance(c.code, sec.name, set);
+                  if (rerender) renderCourseList();
                   clearBestSoFar(); // tutorial attendance changed: restart cumulative search
                 });
                 wrap2.appendChild(cb);
@@ -1004,6 +1296,14 @@
         // Instructor preferences are ordinary checkboxes, not section locks;
         // their change handler below owns the search reset.
         if (box && box.classList && box.classList.contains("lecInstructor")) return;
+        // Tutorial sections keep their own selection state (several may be
+        // selected per course), so they bypass the shared radio toggle below.
+        if (box && box.type === "radio" && box.dataset && box.dataset.tm === "TUT") {
+          toggleTutorialSection(box.dataset.code, box.dataset.sec);
+          renderCourseList();
+          clearBestSoFar(); // tutorial selection changed: restart cumulative search
+          return;
+        }
         if (box && box.type === "radio" && box._wasChecked) {
           box.checked = false;
           if (box.classList.contains("lecWorth") && box.dataset.code) {
@@ -1480,9 +1780,10 @@
       // build a time-by-day grid: rows are 1-hour slots, from the earliest event
       // hour up to the latest event's end (ignoring empty hours at the edges).
       const events = {};
-      const palette = ["#0d6efd", "#198754", "#dc3545", "#fd7e14", "#6f42c1",
-        "#0dcaf0", "#d63384", "#6c757d", "#20c997", "#ffc107",
-        "#6610f2", "#e83e8c"];
+      // Darker tones so the white course labels stay readable on every block.
+      const palette = ["#2563eb", "#059669", "#dc2626", "#ea580c", "#7c3aed",
+        "#0891b2", "#db2777", "#475569", "#0d9488", "#ca8a04",
+        "#4f46e5", "#be185d"];
       const colorOf = {};
       let ci = 0;
       for (const p of plan) {
